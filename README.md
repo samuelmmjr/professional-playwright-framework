@@ -1,5 +1,21 @@
 # Professional Playwright Framework
 
+[![Playwright Tests](https://github.com/samuelmmjr/professional-playwright-framework/actions/workflows/playwright.yml/badge.svg)](https://github.com/samuelmmjr/professional-playwright-framework/actions/workflows/playwright.yml)
+![Playwright](https://img.shields.io/badge/Playwright-2EAD33?style=flat-square&logo=playwright&logoColor=white)
+![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?style=flat-square&logo=typescript&logoColor=white)
+![GitHub Actions](https://img.shields.io/badge/GitHub_Actions-2088FF?style=flat-square&logo=githubactions&logoColor=white)
+
+> **Em resumo:** framework de automação com Playwright + TypeScript que testa a aplicação pública [Practice Software Testing](https://practicesoftwaretesting.com) em duas camadas, **API** e **E2E**, com Service Layer, API Client tipado, fixtures customizadas, autenticação reaproveitada via `storageState`, testes negativos, tags de execução e pipeline no GitHub Actions.
+
+| Destaque | Onde ver |
+| :--- | :--- |
+| Testes de API por domínio (auth, users, products, cart, invoice), positivos e negativos | [`tests/api`](tests/api) |
+| Service Layer + API Client tipado, separando regra de teste de detalhes HTTP | [`services`](services), [`utils/api-types.ts`](utils/api-types.ts) |
+| Fixtures que preparam estado (carrinho, fatura, cliente de API) | [`fixtures`](fixtures) |
+| Login feito uma vez e reaproveitado com `storageState` | [`tests/setup`](tests/setup), [`auth`](auth) |
+| E2E com Page Object Model e smoke tests | [`tests/e2e`](tests/e2e), [`pages`](pages) |
+| Pipeline: formatação, checagem de TypeScript e testes de API a cada push e pull request | [`.github/workflows/playwright.yml`](.github/workflows/playwright.yml) |
+
 Framework de automação desenvolvido com **Playwright + TypeScript** como terceiro nível da trilha **Playwright QA Lab**.
 
 Este projeto parte dos fundamentos apresentados no **Playwright Starter Lab** e da automação estruturada apresentada no **Playwright Automation Lab** para demonstrar como projetar, organizar e manter uma suíte de automação de testes de forma profissional.
