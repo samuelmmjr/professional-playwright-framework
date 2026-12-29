@@ -15,13 +15,15 @@ A ADR 003 deixou uma pergunta aberta: por que a suíte completa falhou no CI em 
 
 No momento da falha, a página não era a da loja. Era a verificação da Cloudflare: _"This website uses a security service to protect against malicious bots"_. O teste não estava instável e a loja não estava quebrada: o site estava barrando um navegador automatizado, que é o trabalho dessa proteção.
 
+No mesmo dia, o check de API do PR também falhou por causa do site público: na [execução `01444b9`](https://github.com/samuelmmjr/professional-playwright-framework/actions/runs/52548369916), um teste estourou 30 s nas 3 tentativas e outro recebeu erro 500. O commit só mudava documentação, e os mesmos testes tinham passado minutos antes.
+
 Os logs de setembro expiraram, então não dá para provar que a causa era a mesma.
 
 ## Decisão
 
-A suíte completa roda contra uma cópia da loja que existe só durante a execução. O [`docker-compose.yml`](../../docker-compose.yml) usa as imagens publicadas pelo [projeto original](https://github.com/testsmith-io/practice-software-testing), com a versão fixada, e o banco é recriado a cada vez.
+Todos os testes do CI, os de API no PR e a suíte completa no noturno, rodam contra uma cópia da loja que existe só durante a execução. O [`docker-compose.yml`](../../docker-compose.yml) usa as imagens publicadas pelo [projeto original](https://github.com/testsmith-io/practice-software-testing), com a versão fixada, e o banco é recriado a cada vez.
 
-Os testes de API do PR continuam no site público, onde passam. Nenhum teste foi alterado: só mudam `BASE_URL` e `API_URL`.
+No PR sobem só a API e o banco, porque esses testes não abrem navegador. Nenhum teste foi alterado: só mudam `BASE_URL` e `API_URL`.
 
 ## Alternativas
 
@@ -43,6 +45,7 @@ Os testes de API do PR continuam no site público, onde passam. Nenhum teste foi
 **Negativas**
 
 - Subir a loja é a etapa mais longa do job e se repete em cada shard.
+- O CI não verifica mais o site publicado. Se ele cair ou mudar, a suíte continua verde.
 - A versão 2.5 das imagens pode ficar diferente do site publicado. Atualizar passa a ser tarefa deste repositório.
 - A imagem do servidor web do projeto original só existe para ARM. Por isso o compose usa o nginx oficial, com um arquivo de configuração próprio.
 - A [licença da loja](https://github.com/testsmith-io/practice-software-testing/blob/main/LICENSE) permite rodar o software para fins privados, internos e não comerciais. Hospedar, redistribuir ou usar em serviço pago exige autorização. Este repositório não copia o código nem as imagens.
@@ -50,4 +53,3 @@ Os testes de API do PR continuam no site público, onde passam. Nenhum teste foi
 ## Quando rever
 
 - Se as imagens deixarem de ser publicadas ou a licença mudar.
-- Se os testes de API do PR também passarem a ser barrados no site público. Nesse caso, eles vão para o contêiner.

@@ -2,7 +2,7 @@
 
 Este documento explica o que o framework testa, em qual camada, quando cada teste roda e o que fazer quando um deles fica instável. Ele descreve a suíte como ela está em dezembro de 2026 e separa o que já funciona do que ainda é plano.
 
-**Aplicação testada:** [Practice Software Testing](https://practicesoftwaretesting.com), uma loja pública de ferramentas mantida por terceiros. Este repositório não controla o deploy, os dados nem a disponibilidade dela, e isso pesa em quase todas as decisões abaixo.
+**Aplicação testada:** [Practice Software Testing](https://practicesoftwaretesting.com), uma loja pública de ferramentas mantida por terceiros. Este repositório não controla o site publicado, por isso o CI roda contra uma cópia da loja em contêiner.
 
 ## Resumo
 
@@ -17,16 +17,16 @@ Este documento explica o que o framework testa, em qual camada, quando cada test
 
 A prioridade combina o impacto para quem usa a loja com a chance de o problema passar despercebido.
 
-| Risco                                           | Prioridade | Como é coberto hoje                                                                              | O que falta                                                      |
-| :---------------------------------------------- | :--------- | :----------------------------------------------------------------------------------------------- | :--------------------------------------------------------------- |
-| Cliente não consegue entrar na conta            | Alta       | API: login válido e inválido. Navegador: login válido, login inválido e acesso à conta           | Bloquear o PR com os `@smoke` de navegador                       |
-| Cliente não consegue finalizar a compra         | Alta       | API: criar fatura a partir do carrinho e consultar a fatura                                      | Jornada de compra no navegador; conferir o valor total da fatura |
-| Dados de um usuário acessíveis sem autenticação | Alta       | API: perfil e criação de fatura sem token devem responder 401                                    | Testar se um usuário consegue ler a fatura de outro              |
-| Carrinho com produto ou quantidade errada       | Alta       | API: adicionar, consultar, alterar quantidade e remover, com 4 cenários negativos                | Carrinho com mais de um produto                                  |
-| Cadastro aceita dados inválidos ou duplicados   | Média      | API: dados vazios (422) e usuário duplicado (409). Navegador: cadastro completo seguido de login | Validar campo a campo, em vez de todos vazios de uma vez         |
-| Catálogo fora do ar ou incompleto               | Média      | API: lista, detalhe e produto inexistente. Navegador: a página inicial abre                      | Busca, filtros e paginação                                       |
-| Falha do ambiente externo parecer defeito       | Alta       | Erros de API mostram status e corpo da resposta; o noturno usa uma loja própria, em contêiner    | Tirar os testes de API do PR do site público                     |
-| Tela quebrada em Firefox ou Safari              | Baixa      | Não é coberto: os projetos de Firefox e WebKit estão desativados no `playwright.config.ts`       | Reativar se compatibilidade virar requisito                      |
+| Risco                                           | Prioridade | Como é coberto hoje                                                                                                                        | O que falta                                                      |
+| :---------------------------------------------- | :--------- | :----------------------------------------------------------------------------------------------------------------------------------------- | :--------------------------------------------------------------- |
+| Cliente não consegue entrar na conta            | Alta       | API: login válido e inválido. Navegador: login válido, login inválido e acesso à conta                                                     | Bloquear o PR com os `@smoke` de navegador                       |
+| Cliente não consegue finalizar a compra         | Alta       | API: criar fatura a partir do carrinho e consultar a fatura                                                                                | Jornada de compra no navegador; conferir o valor total da fatura |
+| Dados de um usuário acessíveis sem autenticação | Alta       | API: perfil e criação de fatura sem token devem responder 401                                                                              | Testar se um usuário consegue ler a fatura de outro              |
+| Carrinho com produto ou quantidade errada       | Alta       | API: adicionar, consultar, alterar quantidade e remover, com 4 cenários negativos                                                          | Carrinho com mais de um produto                                  |
+| Cadastro aceita dados inválidos ou duplicados   | Média      | API: dados vazios (422) e usuário duplicado (409). Navegador: cadastro completo seguido de login                                           | Validar campo a campo, em vez de todos vazios de uma vez         |
+| Catálogo fora do ar ou incompleto               | Média      | API: lista, detalhe e produto inexistente. Navegador: a página inicial abre                                                                | Busca, filtros e paginação                                       |
+| Falha do ambiente externo parecer defeito       | Alta       | O CI roda contra uma loja própria, em contêiner ([ADR 004](adr/004-loja-em-conteiner.md)); erros de API mostram status e corpo da resposta | Acompanhar novas versões da loja                                 |
+| Tela quebrada em Firefox ou Safari              | Baixa      | Não é coberto: os projetos de Firefox e WebKit estão desativados no `playwright.config.ts`                                                 | Reativar se compatibilidade virar requisito                      |
 
 ## Distribuição por camada
 
@@ -62,14 +62,14 @@ Para escolher a camada de um teste novo:
 | :------------------------------ | :---------------------------------------------------------------------- | :-------- | :------------------ |
 | Local, antes do commit          | `npm run format:check`, `npx tsc --noEmit` e os testes da área alterada | Não       | Prática recomendada |
 | Local, antes de abrir o PR      | `npm test`, com a suíte completa                                        | Não       | Prática recomendada |
-| Pull request para a `main`      | Formatação, TypeScript e 23 testes de API                               | Sim       | Ativo               |
+| Pull request para a `main`      | Formatação, TypeScript e 23 testes de API, contra a loja em contêiner   | Sim       | Ativo               |
 | Push na `main`                  | O mesmo do pull request                                                 | Avisa     | Ativo               |
 | Noturno, às 03:17 de Brasília   | Suíte completa em 4 shards, contra a loja em contêiner                  | Não       | Ativo               |
 | PR que mexe no próprio pipeline | O mesmo do noturno                                                      | Não       | Ativo               |
 
 "Bloqueia" quer dizer que o PR não deve entrar com o check vermelho. Hoje isso é um acordo: a `main` ainda não tem uma regra de proteção no GitHub que impeça o merge.
 
-O workflow está em [`playwright.yml`](../.github/workflows/playwright.yml). Nas duas execuções de 19/12/2026, os 23 testes de API levaram [22,9 s](https://github.com/samuelmmjr/professional-playwright-framework/actions/runs/50519440935) e [33,8 s](https://github.com/samuelmmjr/professional-playwright-framework/actions/runs/50522674617), com 1 worker.
+O workflow está em [`playwright.yml`](../.github/workflows/playwright.yml). Nas duas execuções de 19/12/2026, ainda contra o site público, os 23 testes de API levaram [22,9 s](https://github.com/samuelmmjr/professional-playwright-framework/actions/runs/50519440935) e [33,8 s](https://github.com/samuelmmjr/professional-playwright-framework/actions/runs/50522674617), com 1 worker.
 
 A suíte completa está em [`e2e.yml`](../.github/workflows/e2e.yml). Os tempos com e sem sharding estão no [README](../README.md#-cicd).
 
@@ -109,7 +109,7 @@ Teste instável é o que passa e falha sem mudança no código. Ele é tratado c
 - Cada usuário é criado na hora, com e-mail único (`automation.<id>@example.com`). Assim, os testes não dependem de contas já existentes.
 - Carrinhos e faturas nascem de fixtures, e não de dados fixos.
 - Os testes não apagam os usuários e as faturas que criam. No contêiner, eles somem com a loja; no site público, ficam.
-- Há dois ambientes: o site público, usado pelos testes de API do PR, e a loja em contêiner, usada pela suíte completa. O teste não sabe em qual está, porque só mudam as variáveis abaixo.
+- No CI, os testes usam a loja em contêiner. Na máquina de quem desenvolve, podem usar o contêiner ou o site público: só mudam as variáveis abaixo.
 - `BASE_URL` e `API_URL` são obrigatórias. Sem elas, a execução para logo no início com uma mensagem clara.
 
 ## O que esta suíte não garante
