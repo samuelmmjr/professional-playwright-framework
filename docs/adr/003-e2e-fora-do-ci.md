@@ -1,6 +1,6 @@
 # ADR 003: testes de navegador fora do CI por enquanto
 
-- **Situação:** aceita, temporária
+- **Situação:** substituída em parte pela [ADR 004](004-loja-em-conteiner.md). Continua valendo a regra de volta ao PR, em [Quando rever](#quando-rever)
 - **Decisão tomada em:** 21/09/2026 ([`c8c7f5e`](https://github.com/samuelmmjr/professional-playwright-framework/commit/c8c7f5e))
 - **Registrada em:** 29/12/2026
 
@@ -24,7 +24,7 @@ A suíte completa rodou duas vezes no CI e falhou nas duas. Só com a API, os te
 - **Ambiente externo:** lentidão, indisponibilidade ou bloqueio do acesso vindo do CI.
 - **O próprio framework:** naquele momento, o teste de login começava com uma sessão já autenticada. Isso só foi corrigido depois, no mesmo dia ([ADR 002](002-storage-state.md)).
 
-Os testes de navegador ainda não rodaram no CI depois dessa correção.
+Os testes de navegador ainda não tinham rodado no CI depois dessa correção quando esta ADR foi registrada. O que apareceu quando rodaram está na [ADR 004](004-loja-em-conteiner.md).
 
 ## Decisão
 
@@ -57,7 +57,7 @@ O CI roda formatação, TypeScript e testes de API. Os testes de navegador rodam
 
 Os testes de navegador voltam em etapas:
 
-1. **Noturno, sem bloquear:** job próprio com a suíte completa, guardando relatório e trace.
+1. **Noturno, sem bloquear (ativo desde a [ADR 004](004-loja-em-conteiner.md)):** job próprio com a suíte completa, guardando relatório e trace.
 2. **Bloqueando o PR:** só os `@smoke` de navegador, depois de 10 execuções noturnas seguidas sem falha e sem nova tentativa.
 
-Se o noturno mostrar que o problema é o site público, a decisão passa a ser subir a loja em contêiner.
+Se o noturno mostrar que o problema é o site público, a decisão passa a ser subir a loja em contêiner. Foi o que aconteceu.
