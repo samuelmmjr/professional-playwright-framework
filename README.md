@@ -16,6 +16,9 @@
 | E2E com Page Object Model e smoke tests                                                 | [`tests/e2e`](tests/e2e), [`pages`](pages)                             |
 | Estratégia de testes e decisões de arquitetura (ADRs)                                   | [Documentação](#-estratégia-e-decisões)                                |
 | Pipeline: formatação, checagem de TypeScript e testes de API a cada push e pull request | [`.github/workflows/playwright.yml`](.github/workflows/playwright.yml) |
+| Execução noturna da suíte completa em 4 shards, com relatório único                     | [`.github/workflows/e2e.yml`](.github/workflows/e2e.yml)               |
+| Lista dos testes que só passaram em nova tentativa, no resumo da execução               | [`reporters`](reporters/github-summary.reporter.ts)                    |
+| Loja em contêiner para rodar tudo sem depender do site público                          | [`docker-compose.yml`](docker-compose.yml)                             |
 
 Framework de automação desenvolvido com **Playwright + TypeScript** como terceiro nível da trilha **Playwright QA Lab**.
 
@@ -34,7 +37,8 @@ O objetivo é entender **como estruturar uma solução de automação sustentáv
 | [Estratégia de testes](docs/test-strategy.md)                             | Quais riscos a suíte cobre, em qual camada, o que roda em cada momento e como tratar teste instável |
 | [ADR 001: Service Layer](docs/adr/001-service-layer.md)                   | Por que os testes não fazem chamadas HTTP diretamente                                               |
 | [ADR 002: storageState](docs/adr/002-storage-state.md)                    | Como os testes autenticados começam com a sessão pronta                                             |
-| [ADR 003: testes de navegador fora do CI](docs/adr/003-e2e-fora-do-ci.md) | Por que os E2E ainda não rodam no pipeline e o que falta para voltarem                              |
+| [ADR 003: testes de navegador fora do CI](docs/adr/003-e2e-fora-do-ci.md) | Por que os E2E saíram do pipeline e o que falta para voltarem a bloquear o PR                       |
+| [ADR 004: loja em contêiner](docs/adr/004-loja-em-conteiner.md)           | Por que a suíte completa falhava no CI e como passou a rodar toda noite                             |
 
 ---
 
@@ -165,6 +169,9 @@ professional-playwright-framework/
 ├── config/
 │   └── environment.ts
 │
+├── docker/
+│   └── nginx.conf
+│
 ├── data/
 │   ├── users.ts
 │   └── invoices.ts
@@ -179,6 +186,9 @@ professional-playwright-framework/
 │   ├── account.page.ts
 │   ├── login.page.ts
 │   └── register.page.ts
+│
+├── reporters/
+│   └── github-summary.reporter.ts
 │
 ├── services/
 │   ├── api.client.ts
@@ -199,6 +209,7 @@ professional-playwright-framework/
 │   ├── api-types.ts
 │   └── assertions.ts
 │
+├── docker-compose.yml
 ├── playwright.config.ts
 ├── package.json
 └── tsconfig.json
@@ -558,23 +569,39 @@ Para ambientes diferentes, os valores podem ser alterados sem modificar os teste
 
 # 🔄 CI/CD
 
-O projeto possui integração com GitHub Actions.
+O projeto tem dois workflows no GitHub Actions:
 
-A validação automatizada inclui etapas como:
+| Workflow                                             | Quando roda                                      | O que faz                                    |
+| :--------------------------------------------------- | :----------------------------------------------- | :------------------------------------------- |
+| [`playwright.yml`](.github/workflows/playwright.yml) | Pull request e push na `main`                    | Formatação, TypeScript e testes de API       |
+| [`e2e.yml`](.github/workflows/e2e.yml)               | Toda noite, às 03:17 de Brasília, ou manualmente | Suíte completa, API e navegador, em 4 shards |
+
+Os dois rodam contra a loja em contêiner, porque o site público barra navegadores automatizados e oscila ([ADR 004](docs/adr/004-loja-em-conteiner.md)). O noturno divide o trabalho assim:
 
 ```text
-Install dependencies
-        ↓
-Formatting
-        ↓
-TypeScript
-        ↓
-API tests
+Shard 1 ─┐
+Shard 2 ─┤  cada um sobe a própria loja,
+Shard 3 ─┤  roda sua parte e gera um blob report
+Shard 4 ─┘
+    ↓
+Merge reports → um relatório HTML + resumo da execução
 ```
 
-Os testes E2E dependem de um ambiente externo utilizado pelo projeto.
+O resumo lista os testes que só passaram em uma nova tentativa. Eles não deixam o job vermelho, então sem essa lista passariam despercebidos.
 
-Por isso, a estratégia de execução do CI deve considerar a disponibilidade e o comportamento desse ambiente.
+## Tempo com e sem sharding
+
+Medido no GitHub Actions em 29/12/2026, com os mesmos 29 testes (28 e o setup de autenticação), contra a loja em contêiner e com 1 worker por job:
+
+|                                                | 1 job ([3 amostras](https://github.com/samuelmmjr/professional-playwright-framework/actions/runs/52547524679)) | 4 shards ([execução 1](https://github.com/samuelmmjr/professional-playwright-framework/actions/runs/52548369900), [execução 2](https://github.com/samuelmmjr/professional-playwright-framework/actions/runs/52549228674)) |
+| :--------------------------------------------- | -------------------------------------------------------------------------------------------------------------: | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------: |
+| Só os testes (no sharding, o shard mais lento) |                                                                                        10,8 s, 10,9 s e 13,0 s |                                                                                                                                                                                                             8,1 s e 9,9 s |
+| Do início do primeiro job ao relatório pronto  |                                                                                              84 s, 85 s e 95 s |                                                                                                                                                                                                             119 s e 131 s |
+| Tempo de máquina somado                        |                                                                                              84 s, 85 s e 95 s |                                                                                                                                                                                                             309 s e 314 s |
+
+**Com o tamanho atual da suíte, o sharding não compensa.** Os testes ficam um pouco mais rápidos, mas cada shard repete mais de 45 s de preparação (dependências, Chromium e loja) e ainda há um job a mais para juntar os relatórios. O ganho dos testes também é limitado porque os de navegador, os mais lentos, caem todos no shard 4.
+
+Pela conta com esses números, dividir em 4 só passaria a valer a pena quando os testes levassem perto de 1 minuto em um único job. A estrutura fica pronta para esse momento e, como a execução é noturna, ninguém espera por ela.
 
 O objetivo é que o pipeline produza feedback confiável, e não simplesmente execute a maior quantidade possível de testes.
 
@@ -649,6 +676,16 @@ npm ci
 
 ```bash
 npm test
+```
+
+## Executar tudo com a loja em contêiner
+
+Precisa do Docker. `app:up` sobe a loja e popula o banco, `app:up:api` sobe só a API e `app:down` remove tudo.
+
+```bash
+npm run app:up
+BASE_URL=http://localhost:4200 API_URL=http://localhost:8091 npm test
+npm run app:down
 ```
 
 ## Executar testes de API

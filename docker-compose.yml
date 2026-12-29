@@ -1,0 +1,51 @@
+# Loja usada como alvo dos testes, com as imagens publicadas pelo projeto original:
+# https://github.com/testsmith-io/practice-software-testing
+#
+# Uso: npm run app:up (sobe e popula o banco) e npm run app:down (remove tudo).
+name: practice-software-testing
+
+services:
+  database:
+    image: yobasystems/alpine-mariadb:10.6.11
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: toolshop
+      MYSQL_USER: user
+      MYSQL_PASSWORD: root
+    healthcheck:
+      test: ['CMD-SHELL', 'mysqladmin ping -h 127.0.0.1 -uuser -proot --silent']
+      interval: 2s
+      timeout: 5s
+      retries: 60
+
+  laravel-api:
+    image: testsmith/practice-software-testing-sprint5-api:2.5
+    environment:
+      DB_HOST: database
+      DB_PORT: 3306
+      PHP_OPCACHE_VALIDATE_TIMESTAMPS: 0
+      DISABLE_LOGGING: 'true'
+    depends_on:
+      database:
+        condition: service_healthy
+
+  # A imagem "web" do projeto original só existe para ARM e não roda no CI.
+  web:
+    image: nginx:1.28-alpine
+    volumes:
+      - ./docker/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    ports:
+      - '8091:80'
+    depends_on:
+      - laravel-api
+
+  ui:
+    image: testsmith/practice-software-testing-sprint5-ui:2.5
+    ports:
+      - '4200:4200'
+    # O Angular compila ao iniciar: só está pronto quando a página responde.
+    healthcheck:
+      test: ['CMD-SHELL', 'wget -q -O /dev/null http://127.0.0.1:4200']
+      interval: 2s
+      timeout: 5s
+      retries: 60
