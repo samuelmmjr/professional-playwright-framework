@@ -7,11 +7,14 @@ on:
 
   workflow_dispatch:
 
+  # Valida mudanças no próprio pipeline. Os demais PRs não esperam a suíte completa (ADR 003).
   pull_request:
     branches:
       - main
     paths:
       - .github/workflows/e2e.yml
+      - docker-compose.yml
+      - docker/**
       - playwright.config.ts
       - reporters/**
 
@@ -22,15 +25,16 @@ concurrency:
   group: full-suite-${{ github.ref }}
   cancel-in-progress: true
 
-env:
-  BASE_URL: https://practicesoftwaretesting.com
-  API_URL: https://api.practicesoftwaretesting.com
-
 jobs:
   test:
-    name: Full suite
+    name: Full suite, sample ${{ matrix.sample }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
+
+    strategy:
+      fail-fast: false
+      matrix:
+        sample: [1, 2, 3]
 
     steps:
       - name: Checkout repository
@@ -48,17 +52,24 @@ jobs:
       - name: Install Playwright Chromium
         run: npx playwright install --with-deps chromium
 
-      - name: Run full test suite
+      - name: Start the store in containers
+        run: npm run app:up
+
+      - name: Run tests
+        env:
+          BASE_URL: http://localhost:4200
+          API_URL: http://localhost:8091
         run: npm test
 
-      - name: Print page snapshots of failed tests
+      - name: Show container logs
         if: ${{ failure() }}
-        run: find test-results -name error-context.md -exec cat {} +
+        run: docker compose logs --tail 100
 
       - name: Upload Playwright report
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v7
         with:
-          name: playwright-report
+          name: playwright-report-${{ matrix.sample }}
           path: playwright-report/
-          retention-days: 14
+          if-no-files-found: error
+          retention-days: 1
