@@ -51,6 +51,10 @@ jobs:
       - name: Run full test suite
         run: npm test
 
+      - name: Print page snapshots of failed tests
+        if: ${{ failure() }}
+        run: find test-results -name error-context.md -exec cat {} +
+
       - name: Upload Playwright report
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v7
