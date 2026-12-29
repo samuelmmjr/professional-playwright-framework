@@ -4,3 +4,4 @@ playwright-report/
 node_modules/
 auth/*.json
 api-types.ts
+blob-report/
