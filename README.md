@@ -14,6 +14,7 @@
 | Fixtures que preparam estado (carrinho, fatura, cliente de API)                         | [`fixtures`](fixtures)                                                 |
 | Login feito uma vez e reaproveitado com `storageState`                                  | [`tests/setup`](tests/setup), [`auth`](auth)                           |
 | E2E com Page Object Model e smoke tests                                                 | [`tests/e2e`](tests/e2e), [`pages`](pages)                             |
+| Estratégia de testes e decisões de arquitetura (ADRs)                                   | [Documentação](#-estratégia-e-decisões)                                |
 | Pipeline: formatação, checagem de TypeScript e testes de API a cada push e pull request | [`.github/workflows/playwright.yml`](.github/workflows/playwright.yml) |
 
 Framework de automação desenvolvido com **Playwright + TypeScript** como terceiro nível da trilha **Playwright QA Lab**.
@@ -23,6 +24,17 @@ Este projeto parte dos fundamentos apresentados no **Playwright Starter Lab** e 
 O objetivo não é simplesmente escrever mais testes.
 
 O objetivo é entender **como estruturar uma solução de automação sustentável**.
+
+---
+
+## 🧭 Estratégia e decisões
+
+| Documento                                                                 | O que responde                                                                                      |
+| :------------------------------------------------------------------------ | :-------------------------------------------------------------------------------------------------- |
+| [Estratégia de testes](docs/test-strategy.md)                             | Quais riscos a suíte cobre, em qual camada, o que roda em cada momento e como tratar teste instável |
+| [ADR 001: Service Layer](docs/adr/001-service-layer.md)                   | Por que os testes não fazem chamadas HTTP diretamente                                               |
+| [ADR 002: storageState](docs/adr/002-storage-state.md)                    | Como os testes autenticados começam com a sessão pronta                                             |
+| [ADR 003: testes de navegador fora do CI](docs/adr/003-e2e-fora-do-ci.md) | Por que os E2E ainda não rodam no pipeline e o que falta para voltarem                              |
 
 ---
 
