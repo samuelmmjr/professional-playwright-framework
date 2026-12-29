@@ -14,7 +14,13 @@ export default defineConfig({
 
   workers: isCI ? 1 : 2,
 
-  reporter: [['html']],
+  reporter: isCI
+    ? [
+        ['list'],
+        ['html', { open: 'never' }],
+        ['./reporters/github-summary.reporter.ts'],
+      ]
+    : [['html']],
 
   use: {
     baseURL: environment.baseUrl,
